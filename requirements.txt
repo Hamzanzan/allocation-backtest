@@ -1,0 +1,10 @@
+pandas>=2.1
+numpy
+scipy
+scikit-learn
+statsmodels
+yfinance
+matplotlib
+plotly
+streamlit>=1.50
+PyYAML

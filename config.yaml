@@ -1,0 +1,16 @@
+tickers: [SPY, EFA, IEF, TLT, GLD, DBC]
+start: "2005-01-01"
+prices_csv: data/prices.csv
+
+window_months: 36     # trailing window used to estimate inputs
+cost_bps: 5           # cost per unit of turnover
+risk_free: 0.0        # annual, for Sharpe / Sortino
+risk_aversion: 5.0    # Markowitz lambda
+max_weight: 0.6       # cap per asset for the Markowitz variants
+
+regime:
+  reference: SPY
+  calm: robust_markowitz
+  stressed: minimum_variance
+  min_history: 60     # months of data before the regime model is used
+  refit_every: 12     # months between model refits
