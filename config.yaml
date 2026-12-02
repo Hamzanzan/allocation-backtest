@@ -1,10 +1,11 @@
 tickers: [SPY, EFA, IEF, TLT, GLD, DBC]
 start: "2005-01-01"
 prices_csv: data/prices.csv
+tbill_csv: data/tbill.csv   # 3-month T-bill yield, the risk-free rate
 
 window_months: 36     # trailing window used to estimate inputs
+lag_days: 1           # trade this many days after the month-end signal
 cost_bps: 5           # cost per unit of turnover
-risk_free: 0.0        # annual, for Sharpe / Sortino
 risk_aversion: 5.0    # Markowitz lambda
 max_weight: 0.6       # cap per asset for the Markowitz variants
 

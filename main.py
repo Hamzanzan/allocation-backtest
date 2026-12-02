@@ -10,22 +10,30 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 from backtest import load_config
-from backtest.data import load_prices, monthly_returns
+from backtest.data import load
 from backtest.engine import run_all
 from backtest.metrics import drawdown, table
 
 
 def main():
     cfg = load_config()
-    prices = load_prices(cfg["tickers"], cfg["start"], cfg["prices_csv"], "--refresh" in sys.argv)
-    returns = monthly_returns(prices)
-    results, _ = run_all(returns, cfg)
+    signal, traded, rf = load(cfg, refresh="--refresh" in sys.argv)
+    results, _ = run_all(signal, traded, cfg)
 
-    stats = table(results, cfg["risk_free"])
-    print(f"{returns.index[cfg['window_months']]:%b %Y} to {returns.index[-1]:%b %Y}, net of costs\n")
-    print(stats.to_string(float_format="{:.3f}".format))
+    dates = results["equal_weight"]["returns"].index
+    stats = table(results, rf)
+    print(f"{dates[0]:%b %Y} to {dates[-1]:%b %Y}, net of costs, excess of T-bills\n")
+    print(stats.to_string(float_format="{:.2f}".format))
 
-    out = Path("reports")
+    # Same statistics on each half of the sample, to see whether the ranking holds.
+    half = dates[len(dates) // 2]
+    for label, part in [("first half", dates < half), ("second half", dates >= half)]:
+        sub = {k: {**v, "returns": v["returns"][part], "turnover": v["turnover"][part]} for k, v in results.items()}
+        sharpes = table(sub, rf)["Sharpe"]
+        print(f"\nSharpe, {label} ({dates[part][0]:%b %Y} to {dates[part][-1]:%b %Y}):")
+        print(sharpes.to_string(float_format="{:.2f}".format))
+
+    out = Path(__file__).parent / "reports"
     out.mkdir(exist_ok=True)
     stats.to_csv(out / "metrics.csv")
 

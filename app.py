@@ -5,7 +5,7 @@ import plotly.express as px
 import streamlit as st
 
 from backtest import load_config
-from backtest.data import load_prices, monthly_returns
+from backtest.data import load
 from backtest.engine import run_all
 from backtest.metrics import drawdown, table
 
@@ -23,25 +23,29 @@ with st.sidebar:
 @st.cache_data(show_spinner="Running backtest…")
 def backtest(settings):
     cfg_ = {**cfg, **dict(settings)}
-    prices = load_prices(cfg_["tickers"], cfg_["start"], cfg_["prices_csv"])
-    return run_all(monthly_returns(prices), cfg_)
+    signal, traded, rf = load(cfg_)
+    results, p_stress = run_all(signal, traded, cfg_)
+    return results, p_stress, table(results, rf)
 
 
 keys = ("window_months", "cost_bps", "risk_aversion", "max_weight")
-results, p_stress = backtest(tuple((k, cfg[k]) for k in keys))
+results, p_stress, stats = backtest(tuple((k, cfg[k]) for k in keys))
 first = next(iter(results.values()))["returns"].index
 
 st.title("Allocation backtest")
 st.caption(
-    f"{', '.join(cfg['tickers'])} · monthly rebalancing · "
-    f"{first[0]:%b %Y} to {first[-1]:%b %Y} · net of costs"
+    f"{', '.join(cfg['tickers'])} · monthly rebalancing, traded {cfg['lag_days']} day after the signal · "
+    f"{first[0]:%b %Y} to {first[-1]:%b %Y} · net of costs · Sharpe in excess of T-bills"
 )
 
-stats = table(results, cfg["risk_free"])
 pct = ["CAGR", "Volatility", "Max drawdown"]
 st.dataframe(
     stats.style.format("{:.1%}", subset=pct).format("{:.2f}", subset=stats.columns.difference(pct)),
     width="stretch",
+)
+st.caption(
+    "The last two columns are a 95% block-bootstrap interval for the Sharpe gap to equal weight. "
+    "An interval that contains 0 means the difference is not statistically significant."
 )
 
 shown = st.multiselect("Strategies", list(results), default=list(results))
